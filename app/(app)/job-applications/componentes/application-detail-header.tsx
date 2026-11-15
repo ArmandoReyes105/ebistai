@@ -1,8 +1,12 @@
+"use client"
+
 import { Button } from "@/components/ui/button"
 import { safeHttpUrl } from "@/lib/safe-url"
 import { JobApplication } from "@/types/job-application.types"
 import { ArrowLeft, ArrowUpRight, Trash2 } from "lucide-react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { MouseEvent } from "react"
 
 interface ApplicationDetailHeaderProps {
   application: JobApplication
@@ -24,17 +28,35 @@ const ApplicationDetailHeader = ({
   onEdit,
   onDelete,
 }: ApplicationDetailHeaderProps) => {
+  const router = useRouter()
   const postingUrl = safeHttpUrl(application.jobPostingUrl)
+
+  // The detail opens from applications, the dashboard or portals, so go back
+  // to wherever the user came from. With no history (a new tab or a shared
+  // link) or a modified click, the link to the applications list applies.
+  const goBack = (event: MouseEvent<HTMLAnchorElement>) => {
+    const isPlainClick =
+      event.button === 0 &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      !event.altKey
+    if (!isPlainClick || window.history.length <= 1) return
+
+    event.preventDefault()
+    router.back()
+  }
   const initial = application.company.trim().charAt(0).toUpperCase() || "?"
 
   return (
     <header className="flex flex-col gap-4">
       <Link
         href="/job-applications"
+        onClick={goBack}
         className="inline-flex min-h-8 w-fit items-center gap-2 font-mono text-xs tracking-wider text-muted-foreground uppercase hover:text-foreground"
       >
         <ArrowLeft className="size-3.5" />
-        Postulaciones
+        Regresar
       </Link>
 
       <div className="flex flex-wrap items-end justify-between gap-5">

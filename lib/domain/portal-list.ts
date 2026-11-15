@@ -52,6 +52,19 @@ export const sortPortals = (portals: Portal[]): Portal[] =>
       a.name.localeCompare(b.name, "es")
   )
 
+export type PortalStateFilter = "all" | "active" | "inactive"
+
+// "inactive" covers portals whose applications all closed and unused ones.
+export function filterPortalsByState(
+  portals: Portal[],
+  state: PortalStateFilter
+): Portal[] {
+  if (state === "all") return portals
+
+  const wantsActive = state === "active"
+  return portals.filter((portal) => hasActive(portal) === wantsActive)
+}
+
 export function filterPortals(portals: Portal[], search: string): Portal[] {
   const term = normalizeCatalogName(search)
   if (!term) return portals

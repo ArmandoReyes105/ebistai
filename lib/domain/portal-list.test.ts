@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   filterPortals,
+  filterPortalsByState,
   findPortalByName,
   NO_PORTAL,
   portalCounts,
@@ -215,5 +216,27 @@ describe("portalTags", () => {
   it("says there is nothing yet for a new or unused portal", () => {
     expect(portalTags()).toEqual(["Sin postulaciones"])
     expect(portalTags(portal("a"))).toEqual(["Sin postulaciones"])
+  })
+})
+
+describe("filterPortalsByState", () => {
+  const inUse = portal("a", [Status.Active, Status.Rejected])
+  const finished = portal("b", [Status.Rejected])
+  const unused = portal("c")
+  const portals = [inUse, finished, unused]
+
+  it("keeps every portal for all", () => {
+    expect(filterPortalsByState(portals, "all")).toEqual(portals)
+  })
+
+  it("keeps only portals with an active application for active", () => {
+    expect(filterPortalsByState(portals, "active")).toEqual([inUse])
+  })
+
+  it("keeps portals without an active application for inactive", () => {
+    expect(filterPortalsByState(portals, "inactive")).toEqual([
+      finished,
+      unused,
+    ])
   })
 })

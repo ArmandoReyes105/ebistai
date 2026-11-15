@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { usePortals } from "@/hooks/use-portals"
 import { getErrorMessage } from "@/lib/api/error-messages"
 import {
@@ -20,20 +21,33 @@ import {
 } from "@/lib/components/badge-config"
 import {
   filterPortals,
+  filterPortalsByState,
   portalCounts,
+  PortalStateFilter,
   sortPortals,
   splitApplications,
 } from "@/lib/domain/portal-list"
 import { safeHttpUrl } from "@/lib/safe-url"
 import { Portal, PortalApplication } from "@/types/portal.types"
 import { cn } from "cn"
-import { Globe, Plus, SquareArrowOutUpRight } from "lucide-react"
+import { Collapsible } from "@base-ui/react/collapsible"
+import { ChevronDown, Globe, Plus, SquareArrowOutUpRight } from "lucide-react"
 import Link from "next/link"
 import { ReactNode, useState } from "react"
 import DeletePortalDialog from "./delete-portal-dialog"
 import PortalDialog from "./portal-dialog"
 
 const LABEL = "font-mono text-xs tracking-wider text-muted-foreground uppercase"
+
+// Eased like the rest of the app; people who ask for less motion get none.
+const COLLAPSE_MOTION =
+  "duration-400 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+
+const stateItems: { value: PortalStateFilter; label: string }[] = [
+  { value: "all", label: "Todos" },
+  { value: "active", label: "Activos" },
+  { value: "inactive", label: "Inactivos" },
+]
 
 interface ApplicationListProps {
   applications: PortalApplication[]
@@ -119,15 +133,29 @@ const PortalCard = ({ portal, onEdit, onDelete }: PortalCardProps) => {
           />
         )}
         {closed.length > 0 && (
-          <details>
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-muted-foreground">
+          <Collapsible.Root>
+            <Collapsible.Trigger className="group flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-muted-foreground">
               Ver cerradas ({closed.length})
-            </summary>
-            <ApplicationList
-              applications={closed}
-              stateOf={(a) => statusBadgeConfig[a.status].label}
-            />
-          </details>
+              <ChevronDown
+                aria-hidden
+                className={cn(
+                  "size-4 transition-transform group-data-panel-open:rotate-180",
+                  COLLAPSE_MOTION
+                )}
+              />
+            </Collapsible.Trigger>
+            <Collapsible.Panel
+              className={cn(
+                "h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0",
+                COLLAPSE_MOTION
+              )}
+            >
+              <ApplicationList
+                applications={closed}
+                stateOf={(a) => statusBadgeConfig[a.status].label}
+              />
+            </Collapsible.Panel>
+          </Collapsible.Root>
         )}
       </div>
 
@@ -171,8 +199,11 @@ const PortalsView = () => {
   const [editing, setEditing] = useState<Portal | null>(null)
   const [deleting, setDeleting] = useState<Portal | null>(null)
   const [search, setSearch] = useState("")
+  const [state, setState] = useState<PortalStateFilter>("all")
 
-  const visiblePortals = sortPortals(filterPortals(portals, search))
+  const visiblePortals = sortPortals(
+    filterPortalsByState(filterPortals(portals, search), state)
+  )
 
   async function confirmDelete(portal: Portal) {
     setDeleting(null)
@@ -244,18 +275,41 @@ const PortalsView = () => {
         </Empty>
       ) : (
         <>
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            aria-label="Buscar portal por nombre"
-            placeholder="Buscar por nombre"
-            autoComplete="off"
-            className="h-11 max-w-sm text-base sm:text-sm md:text-sm"
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              aria-label="Buscar portal por nombre"
+              placeholder="Buscar por nombre"
+              autoComplete="off"
+              className="h-11 max-w-sm text-base sm:text-sm md:text-sm"
+            />
+            <ToggleGroup
+              aria-label="Estado de los portales"
+              className="grid auto-cols-fr grid-flow-col"
+              variant="outline"
+              spacing={0}
+              value={[state]}
+              onValueChange={(next) => {
+                // Ignore the "untoggle" event: one option is always selected.
+                if (next[0]) setState(next[0] as PortalStateFilter)
+              }}
+            >
+              {stateItems.map((item) => (
+                <ToggleGroupItem
+                  key={item.value}
+                  value={item.value}
+                  className="h-11 border-foreground px-4 text-sm font-medium data-pressed:bg-foreground data-pressed:text-background"
+                >
+                  {item.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
           {visiblePortals.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Ningún portal coincide con tu búsqueda.
+              Ningún portal coincide con tus filtros.
             </p>
           ) : (
             <div className="grid items-stretch gap-4 md:grid-cols-2">
