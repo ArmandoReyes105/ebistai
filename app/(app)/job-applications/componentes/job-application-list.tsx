@@ -33,6 +33,7 @@ import {
 } from "lucide-react"
 import { useEffect, useState } from "react"
 import ApplicationsSummaryTiles from "./applications-summary-tiles"
+import JobApplicationCard from "./job-application-card"
 import JobApplicationDialog from "./job-application-dialog"
 import JobApplicationFiltersBar from "./job-application-filters"
 import JobApplicationPagination from "./job-application-pagination"
@@ -40,6 +41,7 @@ import JobApplicationRow from "./job-application-row"
 import { hasActiveFilters } from "@/lib/domain/job-application-query"
 
 const SKELETON_ROWS = 8
+const SKELETON_CARDS = 4
 
 // "23 postulaciones · 14 activas", or "8 resultados con filtros" while filtering.
 const countLabel = (
@@ -119,7 +121,9 @@ const JobApplicationList = () => {
   const loadFailed = data === null && !isFetching
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    // A size container: the list picks table or cards from the width it
+    // really gets (sidebar open or closed), not from the viewport.
+    <div className="@container flex flex-1 flex-col gap-4">
       <header className="mb-2 flex shrink-0 flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-2">
           {/* Reserves its line while loading so the title does not jump. */}
@@ -161,8 +165,11 @@ const JobApplicationList = () => {
 
       {/* The card is the only thing that grows; the body scrolls, the footer
           stays. The min-height fits the header, 5 rows (~74px each) and the
-          pagination, so short screens scroll the whole page instead. */}
-      <div className="flex min-h-[32rem] flex-1 flex-col">
+          pagination, so short screens scroll the whole page instead. The
+          32rem basis (not 0%) keeps the rows out of the page's automatic
+          minimum height: the page grows to this floor and keeps its bottom
+          padding, but never to the full table. Only while the table shows. */}
+      <div className="flex flex-1 flex-col @3xl:min-h-[32rem] @3xl:basis-[32rem]">
         {loadFailed ? (
           <Empty>
             <EmptyHeader>
@@ -217,46 +224,26 @@ const JobApplicationList = () => {
                 </EmptyContent>
               </Empty>
             ) : (
-              <Table
-                containerClassName="scrollbar-ui min-h-0 flex-1 overflow-auto border border-border bg-card"
-                className={cn(
-                  "min-w-[980px] text-[15px] transition-opacity",
-                  isFetching && !isInitialLoading && "opacity-60"
-                )}
-                aria-busy={isFetching}
-              >
-                <TableCaption className="sr-only">
-                  Lista de puestos solicitados
-                </TableCaption>
-                <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_var(--border)]">
-                  <TableRow className="border-b border-border">
-                    <TableHead className={cn(headClassName, "px-5")}>
-                      Puesto
-                    </TableHead>
-                    <TableHead className={headClassName}>Empresa</TableHead>
-                    <TableHead className={headClassName}>Etapa</TableHead>
-                    <TableHead className={headClassName}>Estado</TableHead>
-                    <TableHead className={headClassName}>Modalidad</TableHead>
-                    <TableHead className={headClassName}>Fuente</TableHead>
-                    <TableHead className={cn(headClassName, "px-5 text-right")}>
-                      Último avance
-                    </TableHead>
-                    <TableHead className={cn(headClassName, "w-14 px-0")}>
-                      <span className="sr-only">Opciones</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
+              <>
+                {/* Below 48rem of real width rows become cards that flow with the
+                    page; from there on the full table shows, scrolling
+                    sideways only if the longest rows need it. */}
+                <ul
+                  aria-label="Lista de puestos solicitados"
+                  aria-busy={isFetching}
+                  className={cn(
+                    "border border-border bg-card transition-opacity @3xl:hidden",
+                    isFetching && !isInitialLoading && "opacity-60"
+                  )}
+                >
                   {isInitialLoading
-                    ? Array.from({ length: SKELETON_ROWS }, (_, i) => (
-                        <TableRow key={i} className="border-b border-muted">
-                          <TableCell colSpan={8} className="px-5 py-4">
-                            <Skeleton className="h-11 w-full" />
-                          </TableCell>
-                        </TableRow>
+                    ? Array.from({ length: SKELETON_CARDS }, (_, i) => (
+                        <li key={i} className="border-b border-border p-4">
+                          <Skeleton className="h-24 w-full" />
+                        </li>
                       ))
                     : items.map((jobApplication) => (
-                        <JobApplicationRow
+                        <JobApplicationCard
                           key={jobApplication.id}
                           jobApplication={jobApplication}
                           staleThreshold={staleThreshold}
@@ -267,8 +254,62 @@ const JobApplicationList = () => {
                           onUpdated={handleUpdated}
                         />
                       ))}
-                </TableBody>
-              </Table>
+                </ul>
+                <Table
+                  containerClassName="scrollbar-ui hidden min-h-0 flex-1 overflow-auto border border-border bg-card @3xl:block"
+                  className={cn(
+                    "text-[15px] transition-opacity",
+                    isFetching && !isInitialLoading && "opacity-60"
+                  )}
+                  aria-busy={isFetching}
+                >
+                  <TableCaption className="sr-only">
+                    Lista de puestos solicitados
+                  </TableCaption>
+                  <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_0_var(--border)]">
+                    <TableRow className="border-b border-border">
+                      <TableHead className={cn(headClassName, "px-5")}>
+                        Puesto
+                      </TableHead>
+                      <TableHead className={headClassName}>Empresa</TableHead>
+                      <TableHead className={headClassName}>Etapa</TableHead>
+                      <TableHead className={headClassName}>Estado</TableHead>
+                      <TableHead className={headClassName}>Modalidad</TableHead>
+                      <TableHead className={headClassName}>Fuente</TableHead>
+                      <TableHead
+                        className={cn(headClassName, "px-5 text-right")}
+                      >
+                        Último avance
+                      </TableHead>
+                      <TableHead className={cn(headClassName, "w-14 px-0")}>
+                        <span className="sr-only">Opciones</span>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {isInitialLoading
+                      ? Array.from({ length: SKELETON_ROWS }, (_, i) => (
+                          <TableRow key={i} className="border-b border-muted">
+                            <TableCell colSpan={8} className="px-5 py-4">
+                              <Skeleton className="h-11 w-full" />
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      : items.map((jobApplication) => (
+                          <JobApplicationRow
+                            key={jobApplication.id}
+                            jobApplication={jobApplication}
+                            staleThreshold={staleThreshold}
+                            handleStageChange={changeStage}
+                            handleStatusChange={changeStatus}
+                            handleRevive={revive}
+                            onDelete={handleDelete}
+                            onUpdated={handleUpdated}
+                          />
+                        ))}
+                  </TableBody>
+                </Table>
+              </>
             )}
 
             <JobApplicationPagination

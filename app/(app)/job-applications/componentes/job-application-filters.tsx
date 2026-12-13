@@ -207,6 +207,7 @@ const JobApplicationFiltersBar = ({
 
       <ToggleGroup
         aria-label="Estado de las postulaciones"
+        className="max-md:w-full"
         variant="outline"
         spacing={0}
         value={[filters.state]}
@@ -219,7 +220,7 @@ const JobApplicationFiltersBar = ({
           <ToggleGroupItem
             key={s.value}
             value={s.value}
-            className={`${controlClass} border-foreground font-medium data-pressed:bg-foreground data-pressed:text-background`}
+            className={`${controlClass} border-foreground font-medium data-pressed:bg-foreground data-pressed:text-background max-md:flex-1`}
           >
             {s.label}
           </ToggleGroupItem>
@@ -233,7 +234,7 @@ const JobApplicationFiltersBar = ({
       >
         <SelectTrigger
           aria-label="Ordenar por"
-          className={`${controlClass} gap-2 border-input bg-card data-[size=default]:h-11`}
+          className={`${controlClass} gap-2 border-input bg-card data-[size=default]:h-11 max-md:flex-1`}
         >
           <span
             aria-hidden

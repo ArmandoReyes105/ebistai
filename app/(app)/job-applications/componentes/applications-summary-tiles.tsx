@@ -21,6 +21,8 @@ interface ApplicationsSummaryTilesProps {
 }
 
 const TILE_BASE = "flex min-h-[72px] min-w-0 text-left"
+// Phones hide the state tiles: the filter bar has the same Activas/Terminadas toggle.
+const PHONE_HIDDEN = "max-md:hidden"
 const FOCUS_RING =
   "outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 const LABEL =
@@ -326,8 +328,8 @@ const ApplicationsSummaryTiles = ({
         aria-hidden="true"
       >
         <Skeleton className="col-span-2 min-h-[80px]" />
-        <Skeleton className="min-h-[72px]" />
-        <Skeleton className="min-h-[72px]" />
+        <Skeleton className="hidden min-h-[72px] md:block" />
+        <Skeleton className="hidden min-h-[72px] md:block" />
       </div>
     )
   }
@@ -355,6 +357,7 @@ const ApplicationsSummaryTiles = ({
         onClick={() => toggle("active")}
         className={cn(
           TILE_BASE,
+          PHONE_HIDDEN,
           "cursor-pointer flex-col justify-between gap-2 border bg-card px-4 py-3 transition-colors hover:bg-muted/50",
           state === "active" ? "border-foreground" : "border-border",
           FOCUS_RING
@@ -370,6 +373,7 @@ const ApplicationsSummaryTiles = ({
         onClick={() => toggle("closed")}
         className={cn(
           TILE_BASE,
+          PHONE_HIDDEN,
           "cursor-pointer flex-col justify-between gap-2 border bg-muted px-4 py-3 transition-colors hover:bg-muted/80",
           state === "closed" ? "border-foreground" : "border-transparent",
           FOCUS_RING
