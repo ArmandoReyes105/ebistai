@@ -48,6 +48,7 @@ const PROBLEM_MESSAGES: Record<string, string> = {
   portal_not_found: "Ese portal ya no existe. Elige otro.",
   portal_url_has_credentials:
     "Quita el usuario o la contraseña del enlace del portal.",
+  version_required: "Recarga la página y vuelve a guardar.",
 }
 
 export const CONFLICT_MESSAGE = "Algo cambió mientras tanto"
@@ -58,7 +59,7 @@ export const isConflictError = (error: unknown): boolean =>
   (error.code === undefined ||
     error.code === "event_not_last" ||
     error.code === "event_sequence_conflict" ||
-      error.code === "concurrent_update")
+    error.code === "concurrent_update")
 
 export const isNotFoundError = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 404

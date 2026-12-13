@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/popover"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-import { getErrorMessage } from "@/lib/api/error-messages"
+import { getErrorMessage, isConflictError } from "@/lib/api/error-messages"
 import {
   stageBadgeConfig,
   statusBadgeConfig,
@@ -84,11 +84,17 @@ interface ApplicationFormProps {
   application?: JobApplication
   // Receives the application when the server returns it.
   onSuccess: (saved?: JobApplication) => void
+  // Editing only: the application changed since the form opened.
+  onConflict?: () => void
 }
 
 // The body of the create and edit dialogs. It renders three siblings (title,
 // preview and form) for the grid in APPLICATION_DIALOG_CLASS.
-const ApplicationForm = ({ application, onSuccess }: ApplicationFormProps) => {
+const ApplicationForm = ({
+  application,
+  onSuccess,
+  onConflict,
+}: ApplicationFormProps) => {
   const { getToken } = useAuth()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false)
@@ -124,8 +130,15 @@ const ApplicationForm = ({ application, onSuccess }: ApplicationFormProps) => {
       }
       const options = { token: token ?? undefined }
 
+      // Editing sends the version read when the form opened. If the application
+      // changed since, the API answers concurrent_update: the toast says so and
+      // the form stays open with the typed values so they can be copied.
       const saved = isEditing
-        ? await jobApplicationService.update(application.id, request, options)
+        ? await jobApplicationService.update(
+            application.id,
+            { ...request, version: application.version },
+            options
+          )
         : await jobApplicationService.create(request, options)
 
       toast.add(
@@ -145,6 +158,7 @@ const ApplicationForm = ({ application, onSuccess }: ApplicationFormProps) => {
 
       onSuccess(saved ?? undefined)
     } catch (error) {
+      if (isEditing && isConflictError(error)) onConflict?.()
       toast.add({
         title: "Uy",
         description: getErrorMessage(

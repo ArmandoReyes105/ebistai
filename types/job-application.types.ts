@@ -15,6 +15,8 @@ export interface JobApplication {
     portalId?: string | null;
     portalName?: string | null;
     portalUrl?: string | null;
+    // Row version read with the application; sent back on update so a stale save is rejected.
+    version: number;
 }
 
 export interface CreateJobApplicationRequest {
@@ -38,6 +40,8 @@ export interface UpdateJobApplicationRequest {
     notes?: string;
     dateApplied?: Date;
     portalId?: string;
+    // The `version` of the application being edited. A newer change answers 409 concurrent_update.
+    version: number;
 }
 
 // `occurredAt` is optional: the server uses "now" when omitted.

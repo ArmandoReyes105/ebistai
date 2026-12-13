@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { toast } from "@/components/ui/toast"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { usePortals } from "@/hooks/use-portals"
-import { getErrorMessage } from "@/lib/api/error-messages"
+import { getErrorMessage, isConflictError } from "@/lib/api/error-messages"
 import {
   stageBadgeConfig,
   statusBadgeConfig,
@@ -33,7 +33,7 @@ import { cn } from "cn"
 import { Collapsible } from "@base-ui/react/collapsible"
 import { ChevronDown, Globe, Plus, SquareArrowOutUpRight } from "lucide-react"
 import Link from "next/link"
-import { ReactNode, useState } from "react"
+import { ReactNode, useRef, useState } from "react"
 import DeletePortalDialog from "./delete-portal-dialog"
 import PortalDialog from "./portal-dialog"
 
@@ -197,6 +197,8 @@ const PortalsView = () => {
   } = usePortals()
   const [isCreating, setIsCreating] = useState(false)
   const [editing, setEditing] = useState<Portal | null>(null)
+  // Set when saving an edit hit concurrent_update: closing reloads the list.
+  const editStaleRef = useRef(false)
   const [deleting, setDeleting] = useState<Portal | null>(null)
   const [search, setSearch] = useState("")
   const [state, setState] = useState<PortalStateFilter>("all")
@@ -337,9 +339,27 @@ const PortalsView = () => {
         portal={editing ?? undefined}
         open={editing !== null}
         onOpenChange={(open) => {
-          if (!open) setEditing(null)
+          if (open) return
+          setEditing(null)
+          if (editStaleRef.current) {
+            editStaleRef.current = false
+            reload()
+          }
         }}
-        onSave={(data) => updatePortal(editing!.id, data)}
+        // The version read when the dialog opened: a newer change answers
+        // concurrent_update and the dialog keeps the typed values; closing it
+        // then reloads, so the next edit starts from the current version.
+        onSave={async (data) => {
+          try {
+            return await updatePortal(editing!.id, {
+              ...data,
+              version: editing!.version,
+            })
+          } catch (error) {
+            if (isConflictError(error)) editStaleRef.current = true
+            throw error
+          }
+        }}
       />
 
       <DeletePortalDialog

@@ -1,7 +1,11 @@
 "use client"
 
 import { portalService } from "@/services/portal-service"
-import { Portal, SavePortalRequest } from "@/types/portal.types"
+import {
+  Portal,
+  SavePortalRequest,
+  UpdatePortalRequest,
+} from "@/types/portal.types"
 import { useAuth } from "@clerk/nextjs"
 import { useCallback, useEffect, useState } from "react"
 
@@ -59,7 +63,7 @@ export function usePortals() {
   )
 
   const updatePortal = useCallback(
-    async (id: string, data: SavePortalRequest) => {
+    async (id: string, data: UpdatePortalRequest) => {
       const token = await getToken()
       const updated = await portalService.update(id, data, {
         token: token ?? undefined,

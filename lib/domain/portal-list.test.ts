@@ -28,6 +28,7 @@ const portal = (name: string, statuses: Status[] = []): Portal => ({
   name,
   url: `https://${name}.example`,
   applications: statuses.map(application),
+  version: 1,
 })
 
 describe("splitApplications", () => {
